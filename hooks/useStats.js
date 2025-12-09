@@ -2,33 +2,51 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useGoals } from './useGoals';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const CHECKINS_STORAGE_KEY = '@soulgoal_checkins';
+import { useGoalStore } from '../store/goalStore';
+import { useAuthStore } from '../store/authStore';
+import { supabase } from '../lib/supabase';
 
 /**
  * 统计数据 Hook
  * 提供各类统计数据（完成率/连续天数/趋势等）
  */
-export const useStats = () => {
+export const useStats = (timeRange = 'week') => {
   const { goals } = useGoals();
-  const [checkins, setCheckins] = useState([]);
+  const user = useAuthStore(state => state.user);
+  const [checkIns, setCheckIns] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // 加载打卡记录
   useEffect(() => {
-    loadCheckins();
-  }, []);
+    if (user?.id) {
+      loadCheckIns();
+    }
+  }, [user?.id, timeRange]);
 
-  const loadCheckins = async () => {
+  const loadCheckIns = async () => {
     try {
       setLoading(true);
-      const stored = await AsyncStorage.getItem(CHECKINS_STORAGE_KEY);
-      if (stored) {
-        setCheckins(JSON.parse(stored));
-      }
+
+      // 根据时间范围计算日期
+      const daysAgo = timeRange === 'year' ? 365 : timeRange === 'month' ? 30 : 7;
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - daysAgo);
+      const startDateStr = startDate.toISOString().split('T')[0];
+
+      // 从数据库获取打卡记录
+      const { data, error } = await supabase
+        .from('check_ins')
+        .select('*')
+        .eq('user_id', user.id)
+        .gte('date', startDateStr)
+        .order('date', { ascending: false });
+
+      if (error) throw error;
+
+      setCheckIns(data || []);
     } catch (error) {
-      console.error('Failed to load checkins:', error);
+      console.error('Failed to load check-ins:', error);
+      setCheckIns([]);
     } finally {
       setLoading(false);
     }
@@ -66,13 +84,13 @@ export const useStats = () => {
     const goal = goals.find((g) => g.id === goalId);
     if (!goal) return false;
 
-    const dayCheckins = checkins.filter(
-      (c) => c.goalId === goalId && (c.date === dateStr || c.checkinDate?.startsWith(dateStr))
+    const dayCheckIns = checkIns.filter(
+      (c) => c.goal_id === goalId && c.date === dateStr
     );
 
-    const totalCount = dayCheckins.reduce((sum, c) => sum + (c.count || 1), 0);
-    return totalCount >= (goal.dailyTarget || 1);
-  }, [goals, checkins]);
+    const totalCount = dayCheckIns.reduce((sum, c) => sum + (c.count || 1), 0);
+    return totalCount >= (goal.targetCount || 1);
+  }, [goals, checkIns]);
 
   /**
    * 检查某天是否有任何目标完成
@@ -145,7 +163,7 @@ export const useStats = () => {
       weekOverWeekChange,
       trend: weekOverWeekChange > 0 ? 'up' : weekOverWeekChange < 0 ? 'down' : 'stable',
     };
-  }, [goals, checkins, isGoalCompletedOnDate]);
+  }, [goals, checkIns, isGoalCompletedOnDate]);
 
   /**
    * 月统计数据
@@ -211,7 +229,7 @@ export const useStats = () => {
       perfectDays,
       totalDays: past30Days.length,
     };
-  }, [goals, checkins, isGoalCompletedOnDate, hasAnyCompletionOnDate]);
+  }, [goals, checkIns, isGoalCompletedOnDate, hasAnyCompletionOnDate]);
 
   /**
    * 总体统计数据
@@ -221,7 +239,7 @@ export const useStats = () => {
     const allGoals = goals;
 
     // 总打卡次数
-    const totalCheckins = checkins.length;
+    const totalCheckIns = checkIns.length;
 
     // 各分类统计
     const categoryStats = {};
@@ -235,19 +253,19 @@ export const useStats = () => {
         };
       }
       categoryStats[category].goalCount++;
-      categoryStats[category].checkinCount += checkins.filter(
-        (c) => c.goalId === goal.id
+      categoryStats[category].checkinCount += checkIns.filter(
+        (c) => c.goal_id === goal.id
       ).length;
     });
 
     // 各目标统计
     const goalStats = allGoals.map((goal) => {
-      const goalCheckins = checkins.filter((c) => c.goalId === goal.id);
-      
+      const goalCheckInsForGoal = checkIns.filter((c) => c.goal_id === goal.id);
+
       // 计算完成天数
       const completedDates = new Set();
-      goalCheckins.forEach((c) => {
-        const dateStr = c.date || c.checkinDate?.split('T')[0];
+      goalCheckInsForGoal.forEach((c) => {
+        const dateStr = c.date;
         if (dateStr && isGoalCompletedOnDate(goal.id, dateStr)) {
           completedDates.add(dateStr);
         }
@@ -259,7 +277,7 @@ export const useStats = () => {
         category: goal.category,
         color: goal.color,
         icon: goal.icon,
-        totalCheckins: goalCheckins.length,
+        totalCheckins: goalCheckInsForGoal.length,
         completedDays: completedDates.size,
       };
     });
@@ -272,12 +290,12 @@ export const useStats = () => {
     return {
       totalGoals: allGoals.length,
       activeGoals: activeGoals.length,
-      totalCheckins,
+      totalCheckins: totalCheckIns,
       categoryStats: Object.values(categoryStats),
       goalStats,
       mostActiveGoal,
     };
-  }, [goals, checkins, isGoalCompletedOnDate]);
+  }, [goals, checkIns, isGoalCompletedOnDate]);
 
   /**
    * 连续打卡天数
@@ -324,12 +342,12 @@ export const useStats = () => {
     // 计算最长连续天数
     let longestStreak = 0;
     let tempStreak = 0;
-    const allDates = [...new Set(checkins.map((c) => c.date || c.checkinDate?.split('T')[0]))].sort();
+    const allDates = [...new Set(checkIns.map((c) => c.date))].sort();
 
     if (allDates.length > 0) {
       const startDate = new Date(allDates[0]);
       const endDate = new Date(allDates[allDates.length - 1]);
-      
+
       for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
         const dateStr = formatDate(d);
         if (hasAnyCompletionOnDate(dateStr)) {
@@ -342,12 +360,10 @@ export const useStats = () => {
     }
 
     // 最后打卡日期
-    const sortedCheckins = [...checkins].sort((a, b) => {
-      const dateA = a.date || a.checkinDate;
-      const dateB = b.date || b.checkinDate;
-      return new Date(dateB) - new Date(dateA);
+    const sortedCheckIns = [...checkIns].sort((a, b) => {
+      return new Date(b.date) - new Date(a.date);
     });
-    const lastCheckinDate = sortedCheckins[0]?.date || sortedCheckins[0]?.checkinDate?.split('T')[0] || null;
+    const lastCheckinDate = sortedCheckIns[0]?.date || null;
 
     return {
       current: currentStreak,
@@ -355,27 +371,79 @@ export const useStats = () => {
       lastCheckinDate,
       isCheckedInToday: todayHasCheckin,
     };
-  }, [goals, checkins, hasAnyCompletionOnDate]);
+  }, [goals, checkIns, hasAnyCompletionOnDate]);
 
   /**
    * 刷新统计数据
    */
   const refresh = useCallback(async () => {
-    await loadCheckins();
+    await loadCheckIns();
   }, []);
 
+  // 为 Stats 页面准备格式化的数据
+  const stats = useMemo(() => {
+    const activeGoals = goals.filter(g => g.isActive);
+    const totalCheckIns = checkIns.length;
+
+    // 计算完成率
+    const daysInRange = timeRange === 'year' ? 365 : timeRange === 'month' ? 30 : 7;
+    const possibleCheckIns = activeGoals.length * daysInRange;
+    const completionRate = possibleCheckIns > 0 ? Math.round((totalCheckIns / possibleCheckIns) * 100) : 0;
+
+    // 最长连续天数
+    const longestStreak = streakDays?.longest || 0;
+
+    // 周数据（最近7天）
+    const past7Days = getPastDays(7);
+    const weeklyData = past7Days.reverse().map((dateStr, index) => {
+      const date = new Date(dateStr);
+      const dayLabels = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const completedGoals = activeGoals.filter(goal => isGoalCompletedOnDate(goal.id, dateStr));
+
+      return {
+        label: dayLabels[date.getDay()],
+        completed: completedGoals.length,
+        total: activeGoals.length,
+        isToday: dateStr === new Date().toISOString().split('T')[0],
+      };
+    });
+
+    // 目标排行
+    const goalRankings = goals
+      .map(goal => {
+        const goalCheckIns = checkIns.filter(c => c.goal_id === goal.id);
+        return {
+          id: goal.id,
+          name: goal.name,
+          completedCount: goalCheckIns.length,
+        };
+      })
+      .sort((a, b) => b.completedCount - a.completedCount)
+      .slice(0, 5);
+
+    return {
+      totalCheckIns,
+      completionRate,
+      longestStreak,
+      activeGoals: activeGoals.length,
+      weeklyData,
+      goalRankings,
+      recentBadges: [], // TODO: 实现成就系统
+    };
+  }, [goals, checkIns, timeRange, streakDays, isGoalCompletedOnDate]);
+
   return {
-    // 统计数据
+    // 兼容新接口
+    stats,
+    isLoading: loading,
+    refresh,
+
+    // 兼容旧接口
     weeklyStats,
     monthlyStats,
     overallStats,
     streakDays,
-    
-    // 状态
     loading,
-    
-    // 方法
-    refresh,
   };
 };
 

@@ -2,7 +2,21 @@
   "permissions": {
     "allow": [
       "Bash(ls:*)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(find:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs kill -9)",
+      "Bash(grep:*)",
+      "Bash(cat:*)",
+      "Bash(chmod:*)",
+      "Bash(npm search:*)",
+      "Bash(npm whoami:*)",
+      "Bash(npm view:*)",
+      "Bash(claude mcp:*)",
+      "Bash(curl:*)",
+      "Bash(echo:*)",
+      "Bash(nslookup:*)",
+      "Bash(host:*)"
     ],
     "deny": [],
     "ask": []

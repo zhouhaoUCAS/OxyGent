@@ -29,6 +29,7 @@ import { Avatar } from '../../components/';
 // Hooks 和状态
 import { useAuthStore } from '../../store/authStore';
 import { useCompanionStore } from '../../store/companionStore';
+import { useGoalStore } from '../../store/goalStore';
 import { useAuth } from '../../hooks/useAuth';
 
 // 工具
@@ -37,9 +38,10 @@ import { Colors } from '../../constants/colors';
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  
+
   const user = useAuthStore(state => state.user);
   const currentCompanion = useCompanionStore(state => state.currentCompanion);
+  const { goals, stats } = useGoalStore(state => ({ goals: state.goals, stats: state.stats }));
   const { logout } = useAuth();
   
   // 处理退出登录
@@ -130,18 +132,18 @@ export default function ProfileScreen() {
           {/* 用户统计 */}
           <View style={styles.userStats}>
             <View style={styles.userStat}>
-              <Text style={styles.userStatValue}>{user?.totalGoals || 0}</Text>
-              <Text style={styles.userStatLabel}>目标</Text>
+              <Text style={styles.userStatValue}>{stats?.activeGoals || 0}</Text>
+              <Text style={styles.userStatLabel}>活跃目标</Text>
             </View>
             <View style={styles.userStatDivider} />
             <View style={styles.userStat}>
-              <Text style={styles.userStatValue}>{user?.totalCheckIns || 0}</Text>
-              <Text style={styles.userStatLabel}>打卡</Text>
+              <Text style={styles.userStatValue}>{stats?.todayCompleted || 0}</Text>
+              <Text style={styles.userStatLabel}>今日完成</Text>
             </View>
             <View style={styles.userStatDivider} />
             <View style={styles.userStat}>
-              <Text style={styles.userStatValue}>{user?.longestStreak || 0}</Text>
-              <Text style={styles.userStatLabel}>最长连续</Text>
+              <Text style={styles.userStatValue}>{stats?.currentStreak || 0}</Text>
+              <Text style={styles.userStatLabel}>连续天数</Text>
             </View>
           </View>
         </LinearGradient>

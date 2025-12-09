@@ -33,10 +33,12 @@ export const ChatInput = ({
   disabled = false,
   placeholder = '输入消息...',
 }) => {
+  console.log('[ChatInput] 组件渲染, disabled:', disabled, 'placeholder:', placeholder);
+
   const [text, setText] = useState('');
   const [inputHeight, setInputHeight] = useState(40);
   const inputRef = useRef(null);
-  
+
   // 是否可发送
   const canSend = text.trim().length > 0 && !disabled;
   
@@ -58,6 +60,7 @@ export const ChatInput = ({
   
   return (
     <View style={styles.container}>
+      {console.log('[ChatInput] 返回组件 JSX')}
       {/* 输入框 */}
       <View style={[styles.inputWrapper, { minHeight: inputHeight + 16 }]}>
         <TextInput
@@ -72,7 +75,7 @@ export const ChatInput = ({
           editable={!disabled}
         />
       </View>
-      
+
       {/* 发送按钮 */}
       <TouchableOpacity
         onPress={handleSend}
@@ -114,6 +117,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
+    minHeight: 64,
+    position: 'relative',
+    zIndex: 1000,
   },
   inputWrapper: {
     flex: 1,

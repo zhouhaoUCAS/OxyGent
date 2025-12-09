@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { Button, Card, Loading, Modal } from '../../components/';
 import { Header } from '../../components/';
@@ -32,7 +33,7 @@ const GENDER_OPTIONS = [
 
 export default function ProfileEditScreen() {
   const router = useRouter();
-  const { user, updateUser } = useAuth();
+  const { user, updateProfile } = useAuth();
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -45,9 +46,20 @@ export default function ProfileEditScreen() {
   const [birthday, setBirthday] = useState(user?.birthday || '');
 
   const [showGenderModal, setShowGenderModal] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showWebDateInput, setShowWebDateInput] = useState(false);
+  const [datePickerValue, setDatePickerValue] = useState(
+    user?.birthday ? new Date(user.birthday) : new Date(1990, 0, 1)
+  );
 
   // 选择头像
   const handleSelectAvatar = async () => {
+    // 在 Web 平台上，直接调用图片选择
+    if (Platform.OS === 'web') {
+      await pickImage();
+      return;
+    }
+
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
         {
@@ -109,6 +121,33 @@ export default function ProfileEditScreen() {
     }
   };
 
+  // 处理日期选择
+  const handleDateChange = (event, selectedDate) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
+
+    if (selectedDate) {
+      setDatePickerValue(selectedDate);
+      // 格式化为 YYYY-MM-DD
+      const formatted = selectedDate.toISOString().split('T')[0];
+      setBirthday(formatted);
+    }
+  };
+
+  const handleDatePickerDismiss = () => {
+    setShowDatePicker(false);
+  };
+
+  // Web 平台日期输入处理
+  const handleWebDateInput = (dateString) => {
+    if (dateString) {
+      setBirthday(dateString);
+      setDatePickerValue(new Date(dateString));
+    }
+    setShowWebDateInput(false);
+  };
+
   // 保存更改
   const handleSave = async () => {
     if (!nickname.trim()) {
@@ -119,21 +158,43 @@ export default function ProfileEditScreen() {
     setSaving(true);
 
     try {
+      // 更新数据库字段（执行 SQL 迁移后启用所有字段）
       const updatedProfile = {
+        avatar_url: avatar || null,
+        name: nickname.trim(),
+        bio: bio.trim() || null,
+        gender: gender || null,
+        birthday: birthday || null, // 空字符串转为 null
+      };
+
+      try {
+        await userService.updateProfile(user.id, updatedProfile);
+      } catch (error) {
+        // 如果用户资料不存在，尝试创建
+        if (error.message.includes('不存在')) {
+          await userService.createProfile({
+            id: user.id,
+            ...updatedProfile,
+          });
+        } else {
+          throw error;
+        }
+      }
+
+      // 更新本地状态时使用原字段名
+      await updateProfile({
         avatar,
         nickname: nickname.trim(),
         bio: bio.trim(),
         gender,
         birthday,
-      };
-
-      await userService.updateProfile(updatedProfile);
-      updateUser(updatedProfile);
+      });
 
       Alert.alert('成功', '个人资料已更新', [
         { text: '确定', onPress: () => router.back() },
       ]);
     } catch (error) {
+      console.error('保存个人资料错误:', error);
       Alert.alert('错误', error.message || '保存失败，请稍后重试');
     } finally {
       setSaving(false);
@@ -194,7 +255,7 @@ export default function ProfileEditScreen() {
               value={nickname}
               onChangeText={setNickname}
               placeholder="请输入昵称"
-              placeholderTextColor={colors.text.light}
+              placeholderTextColor={colors.textTertiary}
               maxLength={20}
             />
           </View>
@@ -207,7 +268,7 @@ export default function ProfileEditScreen() {
               value={bio}
               onChangeText={setBio}
               placeholder="介绍一下自己吧"
-              placeholderTextColor={colors.text.light}
+              placeholderTextColor={colors.textTertiary}
               multiline
               maxLength={100}
             />
@@ -234,23 +295,31 @@ export default function ProfileEditScreen() {
               <Ionicons
                 name="chevron-forward"
                 size={20}
-                color={colors.text.light}
+                color={colors.textTertiary}
               />
             </View>
           </TouchableOpacity>
 
           {/* 生日 */}
-          <View style={styles.formItem}>
-            <Text style={styles.formLabel}>生日</Text>
-            <TextInput
-              style={styles.formInput}
-              value={birthday}
-              onChangeText={setBirthday}
-              placeholder="例如：1990-01-01"
-              placeholderTextColor={colors.text.light}
-              keyboardType="numbers-and-punctuation"
-            />
-          </View>
+          <TouchableOpacity
+            onPress={() => {
+              if (Platform.OS === 'web') {
+                setShowWebDateInput(true);
+              } else {
+                setShowDatePicker(true);
+              }
+            }}
+          >
+            <View style={styles.formItem}>
+              <Text style={styles.formLabel}>生日</Text>
+              <View style={[styles.formInput, styles.formInputReadOnly]}>
+                <Text style={birthday ? styles.formInputText : styles.formInputPlaceholder}>
+                  {birthday || '请选择出生日期'}
+                </Text>
+                <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
+              </View>
+            </View>
+          </TouchableOpacity>
         </Card>
 
         {/* 账号信息 */}
@@ -270,7 +339,9 @@ export default function ProfileEditScreen() {
           <View style={styles.infoItem}>
             <Text style={styles.infoLabel}>注册时间</Text>
             <Text style={styles.infoValue}>
-              {user?.createdAt
+              {user?.created_at
+                ? new Date(user.created_at).toLocaleDateString('zh-CN')
+                : user?.createdAt
                 ? new Date(user.createdAt).toLocaleDateString('zh-CN')
                 : '-'}
             </Text>
@@ -311,7 +382,7 @@ export default function ProfileEditScreen() {
                 name={option.icon}
                 size={24}
                 color={
-                  gender === option.id ? colors.primary : colors.text.secondary
+                  gender === option.id ? colors.primary : colors.textSecondary
                 }
               />
               <Text
@@ -329,6 +400,58 @@ export default function ProfileEditScreen() {
           ))}
         </View>
       </Modal>
+
+      {/* Web 平台日期选择弹窗 */}
+      {Platform.OS === 'web' && (
+        <Modal
+          visible={showWebDateInput}
+          onClose={() => setShowWebDateInput(false)}
+          title="选择生日"
+        >
+          <View style={styles.webDateInputContainer}>
+            <Text style={styles.webDateLabel}>请选择您的出生日期</Text>
+            <TextInput
+              type="date"
+              style={styles.webDateInput}
+              defaultValue={birthday || '1990-01-01'}
+              onChange={(e) => {
+                const dateValue = e.target?.value || e.nativeEvent?.text;
+                if (dateValue) {
+                  setBirthday(dateValue);
+                }
+              }}
+              max={new Date().toISOString().split('T')[0]}
+              min="1900-01-01"
+            />
+            <View style={styles.webDateButtons}>
+              <Button
+                title="取消"
+                variant="outline"
+                onPress={() => setShowWebDateInput(false)}
+                style={styles.webDateButton}
+              />
+              <Button
+                title="确定"
+                onPress={() => setShowWebDateInput(false)}
+                style={styles.webDateButton}
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {/* 日期选择器 */}
+      {showDatePicker && Platform.OS !== 'web' && (
+        <DateTimePicker
+          value={datePickerValue}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          onChange={handleDateChange}
+          onTouchCancel={handleDatePickerDismiss}
+          maximumDate={new Date()}
+          minimumDate={new Date(1900, 0, 1)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -344,7 +467,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   saveButtonDisabled: {
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   content: {
     flex: 1,
@@ -386,7 +509,7 @@ const styles = StyleSheet.create({
   },
   avatarHint: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginTop: 12,
   },
   section: {
@@ -396,7 +519,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 20,
   },
   formItem: {
@@ -404,12 +527,12 @@ const styles = StyleSheet.create({
   },
   formLabel: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 8,
   },
   formInput: {
     fontSize: 16,
-    color: colors.text.primary,
+    color: colors.text,
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderWidth: 1,
@@ -417,13 +540,26 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.gray[50],
   },
+  formInputReadOnly: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  formInputText: {
+    fontSize: 16,
+    color: colors.text,
+  },
+  formInputPlaceholder: {
+    fontSize: 16,
+    color: colors.textSecondary,
+  },
   bioInput: {
     minHeight: 80,
     textAlignVertical: 'top',
   },
   charCount: {
     fontSize: 12,
-    color: colors.text.light,
+    color: colors.textTertiary,
     textAlign: 'right',
     marginTop: 4,
   },
@@ -440,10 +576,10 @@ const styles = StyleSheet.create({
   },
   selectText: {
     fontSize: 16,
-    color: colors.text.primary,
+    color: colors.text,
   },
   selectPlaceholder: {
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   infoItem: {
     flexDirection: 'row',
@@ -455,11 +591,11 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 15,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   infoValue: {
     fontSize: 15,
-    color: colors.text.primary,
+    color: colors.text,
   },
   submitButton: {
     marginTop: 8,
@@ -483,11 +619,38 @@ const styles = StyleSheet.create({
   genderOptionLabel: {
     flex: 1,
     fontSize: 16,
-    color: colors.text.primary,
+    color: colors.text,
     marginLeft: 16,
   },
   genderOptionLabelActive: {
     color: colors.primary,
     fontWeight: '600',
+  },
+  webDateInputContainer: {
+    padding: 20,
+  },
+  webDateLabel: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    marginBottom: 12,
+  },
+  webDateInput: {
+    fontSize: 16,
+    color: colors.text,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.gray[200],
+    borderRadius: 12,
+    backgroundColor: colors.gray[50],
+    marginBottom: 20,
+  },
+  webDateButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  webDateButton: {
+    flex: 1,
+    marginHorizontal: 6,
   },
 });

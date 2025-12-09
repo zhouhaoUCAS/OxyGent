@@ -48,6 +48,17 @@ export const userService = {
    * @returns {Promise<Object>} 更新后的资料
    */
   updateProfile: async (userId, updates) => {
+    // 先检查用户是否存在
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (!existingProfile) {
+      throw new Error('用户资料不存在，请重新登录');
+    }
+
     const { data, error } = await supabase
       .from('profiles')
       .update({
@@ -56,10 +67,14 @@ export const userService = {
       })
       .eq('id', userId)
       .select()
-      .single();
-    
+      .maybeSingle();
+
     if (error) throw error;
-    
+
+    if (!data) {
+      throw new Error('更新失败，请稍后重试');
+    }
+
     return data;
   },
   

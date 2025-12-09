@@ -30,21 +30,21 @@ const REMINDER_TIMES = [
 
 export default function NotificationsSettingsScreen() {
   const router = useRouter();
-  const { settings, updateSettings } = useSettings();
+  const { notifications, updateNotificationSettings } = useSettings();
 
   const [hasPermission, setHasPermission] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // 通知设置状态
-  const [pushEnabled, setPushEnabled] = useState(settings?.pushEnabled ?? true);
-  const [goalReminder, setGoalReminder] = useState(settings?.goalReminder ?? true);
-  const [streakReminder, setStreakReminder] = useState(settings?.streakReminder ?? true);
-  const [weeklyReport, setWeeklyReport] = useState(settings?.weeklyReport ?? true);
-  const [encouragement, setEncouragement] = useState(settings?.encouragement ?? true);
-  const [reminderTime, setReminderTime] = useState(settings?.reminderTime ?? 'morning');
-  const [quietHours, setQuietHours] = useState(settings?.quietHours ?? false);
-  const [quietStart, setQuietStart] = useState(settings?.quietStart ?? '22:00');
-  const [quietEnd, setQuietEnd] = useState(settings?.quietEnd ?? '08:00');
+  const [pushEnabled, setPushEnabled] = useState(notifications?.enabled ?? true);
+  const [goalReminder, setGoalReminder] = useState(notifications?.goalReminders ?? true);
+  const [streakReminder, setStreakReminder] = useState(notifications?.streakAlerts ?? true);
+  const [weeklyReport, setWeeklyReport] = useState(notifications?.weeklyReport ?? true);
+  const [encouragement, setEncouragement] = useState(notifications?.dailyMotivation ?? true);
+  const [reminderTime, setReminderTime] = useState('morning');
+  const [quietHours, setQuietHours] = useState(false);
+  const [quietStart, setQuietStart] = useState('22:00');
+  const [quietEnd, setQuietEnd] = useState('08:00');
 
   // 检查通知权限
   useEffect(() => {
@@ -77,7 +77,7 @@ export default function NotificationsSettingsScreen() {
   // 保存设置
   const handleSave = async (key, value) => {
     try {
-      await updateSettings({ [key]: value });
+      await updateNotificationSettings({ [key]: value });
     } catch (error) {
       Alert.alert('错误', '保存设置失败');
     }
@@ -90,7 +90,7 @@ export default function NotificationsSettingsScreen() {
       return;
     }
     setPushEnabled(value);
-    handleSave('pushEnabled', value);
+    handleSave('enabled', value);
   };
 
   // 渲染设置项
@@ -108,7 +108,7 @@ export default function NotificationsSettingsScreen() {
           <Ionicons
             name={icon}
             size={20}
-            color={disabled ? colors.text.light : colors.primary}
+            color={disabled ? colors.textTertiary : colors.primary}
           />
         </View>
         <View style={styles.settingText}>
@@ -152,7 +152,7 @@ export default function NotificationsSettingsScreen() {
                 开启通知权限后，才能接收目标提醒
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.text.light} />
+            <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
           </TouchableOpacity>
         )}
 
@@ -178,7 +178,7 @@ export default function NotificationsSettingsScreen() {
             value: goalReminder,
             onValueChange: (value) => {
               setGoalReminder(value);
-              handleSave('goalReminder', value);
+              handleSave('goalReminders', value);
             },
             disabled: !pushEnabled,
           })}
@@ -190,7 +190,7 @@ export default function NotificationsSettingsScreen() {
             value: streakReminder,
             onValueChange: (value) => {
               setStreakReminder(value);
-              handleSave('streakReminder', value);
+              handleSave('streakAlerts', value);
             },
             disabled: !pushEnabled,
           })}
@@ -214,7 +214,7 @@ export default function NotificationsSettingsScreen() {
             value: encouragement,
             onValueChange: (value) => {
               setEncouragement(value);
-              handleSave('encouragement', value);
+              handleSave('dailyMotivation', value);
             },
             disabled: !pushEnabled,
           })}
@@ -283,7 +283,7 @@ export default function NotificationsSettingsScreen() {
                 </TouchableOpacity>
               </View>
               <View style={styles.quietTimeSeparator}>
-                <Ionicons name="arrow-forward" size={16} color={colors.text.light} />
+                <Ionicons name="arrow-forward" size={16} color={colors.textTertiary} />
               </View>
               <View style={styles.quietTimeItem}>
                 <Text style={styles.quietTimeLabel}>结束时间</Text>
@@ -337,12 +337,12 @@ const styles = StyleSheet.create({
   permissionTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 2,
   },
   permissionDescription: {
     fontSize: 13,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   section: {
     padding: 20,
@@ -351,12 +351,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 8,
   },
   sectionDescription: {
     fontSize: 13,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 16,
   },
   settingItem: {
@@ -394,15 +394,15 @@ const styles = StyleSheet.create({
   settingTitle: {
     fontSize: 15,
     fontWeight: '500',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 2,
   },
   settingTitleDisabled: {
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   settingDescription: {
     fontSize: 12,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   timeOptions: {
     flexDirection: 'row',
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   },
   timeLabel: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     textAlign: 'center',
     paddingVertical: 12,
     backgroundColor: colors.gray[50],
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
   },
   timeLabelDisabled: {
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   quietTimeRow: {
     flexDirection: 'row',
@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
   },
   quietTimeLabel: {
     fontSize: 12,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 8,
   },
   quietTimeValue: {
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   quietTimeText: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     textAlign: 'center',
   },
   quietTimeSeparator: {

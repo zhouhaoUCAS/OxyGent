@@ -171,7 +171,7 @@ export default function AboutScreen() {
               <Ionicons
                 name="chevron-forward"
                 size={20}
-                color={colors.text.light}
+                color={colors.textTertiary}
               />
             </TouchableOpacity>
           ))}
@@ -188,7 +188,7 @@ export default function AboutScreen() {
                 onPress={() => handleSocialPress(link.url)}
               >
                 <View style={styles.socialIcon}>
-                  <Ionicons name={link.icon} size={20} color={colors.text.secondary} />
+                  <Ionicons name={link.icon} size={20} color={colors.textSecondary} />
                 </View>
                 <Text style={styles.socialLabel}>{link.label}</Text>
               </TouchableOpacity>
@@ -255,12 +255,12 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 28,
     fontWeight: '800',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 8,
   },
   appSlogan: {
     fontSize: 15,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 16,
   },
   versionContainer: {
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   },
   versionText: {
     fontSize: 13,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   menuCard: {
@@ -303,12 +303,12 @@ const styles = StyleSheet.create({
   menuTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 2,
   },
   menuSubtitle: {
     fontSize: 12,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   socialCard: {
     padding: 20,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   socialTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 16,
     textAlign: 'center',
   },
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   },
   socialLabel: {
     fontSize: 12,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   teamCard: {
     padding: 20,
@@ -348,12 +348,12 @@ const styles = StyleSheet.create({
   teamTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 12,
   },
   teamDescription: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     lineHeight: 22,
     marginBottom: 16,
   },
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   },
   madeWithText: {
     fontSize: 13,
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   copyright: {
     alignItems: 'center',
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   },
   copyrightText: {
     fontSize: 12,
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   bottomSpacer: {
     height: 20,

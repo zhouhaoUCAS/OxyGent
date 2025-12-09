@@ -215,31 +215,41 @@ export const useGoalStore = create((set, get) => ({
    * @param {string} goalId - 目标 ID
    */
   deleteGoal: async (goalId) => {
+    console.log('[goalStore] deleteGoal 开始，目标 ID:', goalId);
     set({ isLoading: true, error: null });
-    
+
     try {
       // 软删除：设置 is_active 为 false
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('goals')
         .update({ is_active: false })
-        .eq('id', goalId);
-      
+        .eq('id', goalId)
+        .select();
+
+      console.log('[goalStore] 数据库更新结果:', { data, error });
+
       if (error) throw error;
-      
+
       // 更新本地状态
-      set(state => ({
-        goals: state.goals.filter(g => g.id !== goalId),
-        stats: {
-          ...state.stats,
-          totalGoals: state.stats.totalGoals - 1,
-          activeGoals: state.stats.activeGoals - 1,
-        },
-        isLoading: false,
-      }));
-      
+      set(state => {
+        const updatedGoals = state.goals.filter(g => g.id !== goalId);
+        console.log('[goalStore] 本地状态更新，删除前:', state.goals.length, '删除后:', updatedGoals.length);
+
+        return {
+          goals: updatedGoals,
+          stats: {
+            ...state.stats,
+            totalGoals: state.stats.totalGoals - 1,
+            activeGoals: state.stats.activeGoals - 1,
+          },
+          isLoading: false,
+        };
+      });
+
+      console.log('[goalStore] deleteGoal 成功');
       return { success: true };
     } catch (error) {
-      console.error('Delete goal error:', error);
+      console.error('[goalStore] Delete goal error:', error);
       set({ isLoading: false, error: error.message });
       return { success: false, error: error.message };
     }
@@ -471,15 +481,20 @@ const formatCheckInFromDB = (dbCheckIn) => ({
  * @param {string} excludeDate - 排除的日期
  */
 const getLastCheckIn = async (goalId, excludeDate) => {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('check_ins')
     .select('*')
     .eq('goal_id', goalId)
     .lt('date', excludeDate)
     .order('date', { ascending: false })
     .limit(1)
-    .single();
-  
+    .maybeSingle();  // 改用 maybeSingle() 允许空结果
+
+  if (error && error.code !== 'PGRST116') {
+    // PGRST116 是"没有找到行"错误，这是正常的
+    console.error('Error fetching last check-in:', error);
+  }
+
   return data;
 };
 

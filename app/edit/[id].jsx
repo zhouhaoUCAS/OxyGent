@@ -172,7 +172,7 @@ export default function EditGoalScreen() {
             value={name}
             onChangeText={setName}
             placeholder="例如：每天跑步30分钟"
-            placeholderTextColor={colors.text.light}
+            placeholderTextColor={colors.textTertiary}
             maxLength={50}
           />
           <Text style={styles.charCount}>{name.length}/50</Text>
@@ -186,7 +186,7 @@ export default function EditGoalScreen() {
             value={description}
             onChangeText={setDescription}
             placeholder="添加一些描述，帮助你更好地理解这个目标"
-            placeholderTextColor={colors.text.light}
+            placeholderTextColor={colors.textTertiary}
             multiline
             numberOfLines={3}
             maxLength={200}
@@ -357,7 +357,7 @@ export default function EditGoalScreen() {
                     color={
                       reminderTime === time.id
                         ? colors.primary
-                        : colors.text.secondary
+                        : colors.textSecondary
                     }
                   />
                   <Text
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   saveButtonDisabled: {
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   content: {
     flex: 1,
@@ -417,25 +417,25 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 16,
   },
   nameInput: {
     fontSize: 18,
-    color: colors.text.primary,
+    color: colors.text,
     paddingVertical: 12,
     borderBottomWidth: 2,
     borderBottomColor: colors.gray[200],
   },
   charCount: {
     fontSize: 12,
-    color: colors.text.light,
+    color: colors.textTertiary,
     textAlign: 'right',
     marginTop: 8,
   },
   descriptionInput: {
     fontSize: 15,
-    color: colors.text.primary,
+    color: colors.text,
     paddingVertical: 12,
     borderWidth: 1,
     borderColor: colors.gray[200],
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   },
   categoryLabel: {
     fontSize: 12,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   categoryLabelActive: {
@@ -514,14 +514,14 @@ const styles = StyleSheet.create({
   frequencyLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
   },
   frequencyLabelActive: {
     color: colors.primary,
   },
   frequencyDescription: {
     fontSize: 13,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginLeft: 32,
   },
   weeklyTargetContainer: {
@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
   },
   weeklyTargetLabel: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 12,
   },
   weeklyTargetSelector: {
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
   targetNumberText: {
     fontSize: 18,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
   },
   targetNumberTextActive: {
     color: colors.white,
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
   },
   daysLabel: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 12,
   },
   daysRow: {
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   dayLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: colors.text.primary,
+    color: colors.text,
   },
   dayLabelActive: {
     color: colors.white,
@@ -637,7 +637,7 @@ const styles = StyleSheet.create({
   reminderTimeItemActive: {},
   reminderTimeLabel: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginTop: 8,
   },
   reminderTimeLabelActive: {
@@ -646,7 +646,7 @@ const styles = StyleSheet.create({
   },
   reminderTimeValue: {
     fontSize: 12,
-    color: colors.text.light,
+    color: colors.textTertiary,
     marginTop: 2,
   },
   submitButton: {

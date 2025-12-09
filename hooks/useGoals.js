@@ -90,14 +90,21 @@ export const useGoals = () => {
    * 删除目标
    */
   const remove = useCallback(async (goalId) => {
+    console.log('[useGoals] remove 开始，目标 ID:', goalId);
+
     await cancelGoalNotifications(goalId);
-    
+    console.log('[useGoals] 通知已取消');
+
     const result = await deleteGoal(goalId);
-    
+    console.log('[useGoals] deleteGoal 结果:', result);
+
     if (result.success) {
       hapticFeedback('medium');
+      console.log('[useGoals] 删除成功');
+    } else {
+      console.error('[useGoals] 删除失败:', result.error);
     }
-    
+
     return result;
   }, [deleteGoal]);
   

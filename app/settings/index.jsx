@@ -151,7 +151,7 @@ export default function SettingsScreen() {
                   <Ionicons
                     name="chevron-forward"
                     size={20}
-                    color={colors.text.light}
+                    color={colors.textTertiary}
                   />
                 </TouchableOpacity>
               ))}
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 8,
     marginLeft: 4,
     textTransform: 'uppercase',
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   settingLabel: {
     flex: 1,
     fontSize: 16,
-    color: colors.text.primary,
+    color: colors.text,
     fontWeight: '500',
   },
   logoutButton: {
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   },
   accountText: {
     fontSize: 12,
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   bottomSpacer: {
     height: 40,

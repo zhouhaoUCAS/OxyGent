@@ -18,16 +18,19 @@ import { Button, Card, Modal } from '../../components/';
 import { Header } from '../../components/';
 import { CompanionCard } from '../../components/';
 import { Colors as colors } from '../../constants/colors';
-import { COMPANIONS } from '../../constants/companions';
+import { getAllCompanions } from '../../constants/companions';
 import { useCompanion } from '../../hooks';
 
 export default function CompanionSettingsScreen() {
-  const router = useRouter();
-  const { currentCompanion, setCompanion, loading } = useCompanion();
+  const { currentCompanion, select } = useCompanion();
+  const [loading, setLoading] = useState(false);
 
   const [selectedCompanion, setSelectedCompanion] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
+
+  // 获取所有教练
+  const COMPANIONS = getAllCompanions() || [];
 
   // 按类型分组教练
   const companionGroups = [
@@ -78,12 +81,19 @@ export default function CompanionSettingsScreen() {
   const handleConfirmSwitch = async () => {
     if (!selectedCompanion) return;
 
+    setLoading(true);
     try {
-      await setCompanion(selectedCompanion);
-      setShowConfirmModal(false);
-      Alert.alert('成功', `已切换到教练 ${selectedCompanion.name}`);
+      const result = await select(selectedCompanion.id);
+      if (result.success) {
+        setShowConfirmModal(false);
+        Alert.alert('成功', `已切换到教练 ${selectedCompanion.name}`);
+      } else {
+        Alert.alert('错误', result.error || '切换失败，请稍后重试');
+      }
     } catch (error) {
       Alert.alert('错误', error.message || '切换失败，请稍后重试');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -327,7 +337,7 @@ const styles = StyleSheet.create({
   currentTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
   },
   activeBadge: {
     flexDirection: 'row',
@@ -365,7 +375,7 @@ const styles = StyleSheet.create({
   currentName: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 4,
   },
   currentType: {
@@ -376,7 +386,7 @@ const styles = StyleSheet.create({
   },
   currentStyle: {
     fontSize: 13,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     lineHeight: 18,
   },
   detailButton: {
@@ -397,12 +407,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 8,
   },
   sectionDescription: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     marginBottom: 20,
     lineHeight: 20,
   },
@@ -415,12 +425,12 @@ const styles = StyleSheet.create({
   groupTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 4,
   },
   groupDescription: {
     fontSize: 13,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   companionGrid: {
     flexDirection: 'row',
@@ -446,13 +456,13 @@ const styles = StyleSheet.create({
   companionName: {
     fontSize: 13,
     fontWeight: '500',
-    color: colors.text.primary,
+    color: colors.text,
     textAlign: 'center',
     marginBottom: 2,
   },
   companionType: {
     fontSize: 11,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   checkBadge: {
     position: 'absolute',
@@ -483,7 +493,7 @@ const styles = StyleSheet.create({
   confirmName: {
     fontSize: 20,
     fontWeight: '700',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 4,
   },
   confirmType: {
@@ -494,7 +504,7 @@ const styles = StyleSheet.create({
   },
   confirmDescription: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 24,
@@ -526,7 +536,7 @@ const styles = StyleSheet.create({
   detailName: {
     fontSize: 22,
     fontWeight: '700',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 4,
   },
   detailType: {
@@ -540,12 +550,12 @@ const styles = StyleSheet.create({
   detailLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 8,
   },
   detailText: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     lineHeight: 22,
   },
   tagList: {
@@ -576,7 +586,7 @@ const styles = StyleSheet.create({
   quoteText: {
     flex: 1,
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     fontStyle: 'italic',
     lineHeight: 22,
     marginLeft: 12,

@@ -49,10 +49,10 @@ const PRIMARY_COLORS = [
 
 export default function ThemeSettingsScreen() {
   const systemColorScheme = useColorScheme();
-  const { settings, updateSettings } = useSettings();
+  const { themeMode: currentThemeMode, setThemeMode: updateThemeMode } = useSettings();
 
-  const [themeMode, setThemeMode] = useState(settings?.themeMode ?? 'system');
-  const [primaryColor, setPrimaryColor] = useState(settings?.primaryColor ?? 'purple');
+  const [themeMode, setThemeMode] = useState(currentThemeMode ?? 'system');
+  const [primaryColor, setPrimaryColor] = useState('purple');
 
   // 获取当前实际主题
   const getCurrentTheme = () => {
@@ -65,15 +65,15 @@ export default function ThemeSettingsScreen() {
   const colors = defaultColors; // 实际项目中这里应该根据主题切换
 
   // 选择主题模式
-  const handleSelectTheme = (mode) => {
+  const handleSelectTheme = async (mode) => {
     setThemeMode(mode);
-    updateSettings({ themeMode: mode });
+    await updateThemeMode(mode);
   };
 
   // 选择主色调
   const handleSelectColor = (colorId) => {
     setPrimaryColor(colorId);
-    updateSettings({ primaryColor: colorId });
+    // TODO: Add primaryColor to settings store
   };
 
   return (
@@ -111,7 +111,7 @@ export default function ThemeSettingsScreen() {
                   <Ionicons
                     name={option.icon}
                     size={24}
-                    color={themeMode === option.id ? colors.white : colors.text.secondary}
+                    color={themeMode === option.id ? colors.white : colors.textSecondary}
                   />
                 </View>
                 <View style={styles.themeText}>

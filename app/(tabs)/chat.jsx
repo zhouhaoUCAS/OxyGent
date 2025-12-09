@@ -24,9 +24,9 @@ import { Ionicons } from '@expo/vector-icons';
 
 // 组件
 import { ChatBubble } from '../../components/chat/ChatBubble';
-import { ChatInput } from '../../components/chat/ChatInput';
 import { TypingIndicator } from '../../components/chat/TypingIndicator';
 import { Loading } from '../../components/';
+import { ChatInput } from '../../components/';
 
 // Hooks 和状态
 import { useChat } from '../../hooks/useChat';
@@ -42,17 +42,16 @@ export default function ChatScreen() {
   
   // 当前教练
   const currentCompanion = useCompanionStore(state => state.currentCompanion);
-  
+
   // 聊天数据
   const {
     messages,
     isLoading,
-    isSending,
     isTyping,
-    sendMessage,
-    loadHistory,
+    send,
+    startNewConversation,
   } = useChat();
-  
+
   // 快捷回复
   const [quickReplies] = useState([
     '今天感觉还不错',
@@ -60,12 +59,13 @@ export default function ChatScreen() {
     '目标完成了！',
     '遇到了一些困难',
   ]);
-  
-  // 初始加载
+
+  // 初始加载 - 如果没有对话则创建一个
   useEffect(() => {
-    loadHistory();
+    // useChat 已经在内部处理了对话加载
+    // 这里不需要额外调用
   }, []);
-  
+
   // 新消息时滚动到底部
   useEffect(() => {
     if (messages.length > 0) {
@@ -74,16 +74,16 @@ export default function ChatScreen() {
       }, 100);
     }
   }, [messages.length]);
-  
+
   // 发送消息
   const handleSend = useCallback((text) => {
-    sendMessage(text);
-  }, [sendMessage]);
+    send(text);
+  }, [send]);
   
   // 发送快捷回复
   const handleQuickReply = useCallback((text) => {
-    sendMessage(text);
-  }, [sendMessage]);
+    send(text);
+  }, [send]);
   
   // 渲染消息项
   const renderMessage = useCallback(({ item, index }) => {
@@ -137,11 +137,18 @@ export default function ChatScreen() {
     return <Loading type="fullscreen" message="加载中..." />;
   }
   
+  const ContainerComponent = Platform.OS === 'web' ? View : KeyboardAvoidingView;
+  const containerProps = Platform.OS === 'web'
+    ? {}
+    : {
+        behavior: Platform.OS === 'ios' ? 'padding' : undefined,
+        keyboardVerticalOffset: 0,
+      };
+
   return (
-    <KeyboardAvoidingView
+    <ContainerComponent
       style={[styles.container, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={0}
+      {...containerProps}
     >
       {/* 顶部导航栏 */}
       <View style={styles.navbar}>
@@ -174,7 +181,8 @@ export default function ChatScreen() {
         data={messages}
         renderItem={renderMessage}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.messagesList}
+        style={styles.messagesList}
+        contentContainerStyle={styles.messagesContent}
         ListHeaderComponent={renderHeader}
         ListFooterComponent={renderFooter}
         showsVerticalScrollIndicator={false}
@@ -205,12 +213,15 @@ export default function ChatScreen() {
       )}
       
       {/* 输入框 */}
-      <ChatInput
-        onSend={handleSend}
-        disabled={isSending}
-        placeholder={`对 ${currentCompanion?.name || 'AI 教练'} 说点什么...`}
-      />
-    </KeyboardAvoidingView>
+      {console.log('[Chat] 渲染 ChatInput 组件, isTyping:', isTyping)}
+      <View style={{ marginBottom: 80 }}>
+        <ChatInput
+          onSend={handleSend}
+          disabled={isTyping}
+          placeholder={`对 ${currentCompanion?.name || 'AI 教练'} 说点什么...`}
+        />
+      </View>
+    </ContainerComponent>
   );
 }
 
@@ -252,6 +263,9 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   messagesList: {
+    flex: 1,
+  },
+  messagesContent: {
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 16,

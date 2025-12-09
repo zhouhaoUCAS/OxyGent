@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   THEME_MODE: 'theme_mode',
   NOTIFICATION_SETTINGS: 'notification_settings',
   LAST_SYNC_TIME: 'last_sync_time',
+  OPENAI_API_KEY: 'openai_api_key',
 };
 
 // 普通存储（AsyncStorage）

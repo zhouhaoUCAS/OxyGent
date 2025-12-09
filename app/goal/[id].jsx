@@ -10,6 +10,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,7 +36,7 @@ export default function GoalDetailScreen() {
     todayProgress,
     isLoading,
     checkIn,
-    deleteGoal,
+    remove: deleteGoal,
   } = useGoals();
   
   // 获取当前目标
@@ -52,20 +53,59 @@ export default function GoalDetailScreen() {
     await checkIn(id);
   };
   
+  // 执行删除的实际逻辑
+  const handleDeleteConfirmed = async () => {
+    console.log('[GoalDetail] 用户确认删除，执行删除操作...');
+    try {
+      const result = await deleteGoal(id);
+      console.log('[GoalDetail] 删除结果:', result);
+
+      if (result && result.success) {
+        console.log('[GoalDetail] 删除成功，返回主页');
+        router.replace('/(tabs)');
+      } else {
+        const errorMsg = result?.error || '删除失败，请稍后重试';
+        console.error('[GoalDetail] 删除失败:', errorMsg);
+        Alert.alert('错误', errorMsg);
+      }
+    } catch (error) {
+      console.error('[GoalDetail] 删除异常:', error);
+      Alert.alert('错误', error.message || '删除失败，请稍后重试');
+    }
+  };
+
   // 处理删除
   const handleDelete = () => {
+    console.log('[GoalDetail] handleDelete 被调用，目标 ID:', id);
+
+    // Web 平台使用原生 confirm
+    if (Platform.OS === 'web') {
+      console.log('[GoalDetail] Web 平台，使用 window.confirm');
+      const confirmed = confirm('确定要删除这个目标吗？所有相关的打卡记录也会被删除。');
+      console.log('[GoalDetail] confirm 结果:', confirmed);
+
+      if (confirmed) {
+        handleDeleteConfirmed();
+      } else {
+        console.log('[GoalDetail] 用户取消删除');
+      }
+      return;
+    }
+
+    // 移动平台使用 Alert
     Alert.alert(
       '删除目标',
       '确定要删除这个目标吗？所有相关的打卡记录也会被删除。',
       [
-        { text: '取消', style: 'cancel' },
+        {
+          text: '取消',
+          style: 'cancel',
+          onPress: () => console.log('[GoalDetail] 用户取消删除')
+        },
         {
           text: '删除',
           style: 'destructive',
-          onPress: async () => {
-            await deleteGoal(id);
-            router.back();
-          },
+          onPress: handleDeleteConfirmed,
         },
       ]
     );

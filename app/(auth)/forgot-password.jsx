@@ -338,7 +338,7 @@ export default function ForgotPasswordScreen() {
               onPress={() => router.back()}
               style={styles.backIcon}
             >
-              <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   stepNumber: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   stepNumberActive: {
     color: colors.white,
@@ -441,13 +441,13 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: colors.text.primary,
+    color: colors.text,
     marginBottom: 12,
     textAlign: 'center',
   },
   stepDescription: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 32,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   },
   resendText: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
   resendButton: {
     fontSize: 14,
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   resendButtonDisabled: {
-    color: colors.text.light,
+    color: colors.textTertiary,
   },
   backButton: {
     marginTop: 20,
@@ -485,6 +485,6 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 14,
-    color: colors.text.secondary,
+    color: colors.textSecondary,
   },
 });
